@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mic, Square } from 'lucide-react';
@@ -9,15 +11,19 @@ interface VoiceInputProps {
   isDarkMode: boolean;
 }
 
+interface SpeechRecognitionResultItem {
+  transcript: string;
+}
+
+interface SpeechRecognitionResult {
+  isFinal: boolean;
+  0: SpeechRecognitionResultItem;
+}
+
 interface SpeechRecognitionEvent {
   resultIndex: number;
   results: {
-    [key: number]: {
-      isFinal: boolean;
-      [key: number]: {
-        transcript: string;
-      };
-    };
+    [key: number]: SpeechRecognitionResult;
     length: number;
   };
 }
@@ -39,63 +45,61 @@ interface SpeechRecognitionInstance {
   stop: () => void;
 }
 
-const VoiceInput: React.FC<VoiceInputProps> = ({ 
-  isRecording, 
-  onRecordingChange, 
-  onTranscript, 
-  isDarkMode 
+const VoiceInput: React.FC<VoiceInputProps> = ({
+  isRecording,
+  onRecordingChange,
+  onTranscript,
+  isDarkMode,
 }) => {
   const [isSupported, setIsSupported] = useState(false);
   const [recognition, setRecognition] = useState<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
-    // Check if speech recognition is supported
-    const windowWithSpeech = window as {
-      SpeechRecognition?: new() => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new() => SpeechRecognitionInstance;
+    const windowWithSpeech = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
     };
+
     const SpeechRecognitionClass = windowWithSpeech.SpeechRecognition || windowWithSpeech.webkitSpeechRecognition;
-    
-    if (SpeechRecognitionClass) {
-      setIsSupported(true);
-      const recognitionInstance = new SpeechRecognitionClass();
-      
-      recognitionInstance.continuous = false;
-      recognitionInstance.interimResults = true;
-      recognitionInstance.lang = 'en-US';
-      recognitionInstance.maxAlternatives = 1;
 
-      recognitionInstance.onstart = () => {
-        console.log('Voice recognition started');
-      };
-
-      recognitionInstance.onresult = (event: SpeechRecognitionEvent) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          if (result.isFinal) {
-            const currentTranscript = result[0].transcript;
-            console.log('Final transcript:', currentTranscript);
-            onTranscript(currentTranscript);
-            onRecordingChange(false);
-          }
-        }
-      };
-
-      recognitionInstance.onerror = (event: SpeechRecognitionErrorEvent) => {
-        console.error('Speech recognition error:', event.error);
-        onRecordingChange(false);
-      };
-
-      recognitionInstance.onend = () => {
-        console.log('Voice recognition ended');
-        onRecordingChange(false);
-      };
-
-      setRecognition(recognitionInstance);
-    } else {
+    if (!SpeechRecognitionClass) {
       console.warn('Speech recognition not supported in this browser.');
       setIsSupported(false);
+      return;
     }
+
+    setIsSupported(true);
+    const recognitionInstance = new SpeechRecognitionClass();
+
+    recognitionInstance.continuous = false;
+    recognitionInstance.interimResults = true;
+    recognitionInstance.lang = 'en-US';
+    recognitionInstance.maxAlternatives = 1;
+
+    recognitionInstance.onstart = () => {
+      console.log('Voice recognition started');
+    };
+
+    recognitionInstance.onresult = (event: SpeechRecognitionEvent) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) {
+          onTranscript(result[0].transcript);
+          onRecordingChange(false);
+        }
+      }
+    };
+
+    recognitionInstance.onerror = (event: SpeechRecognitionErrorEvent) => {
+      console.error('Speech recognition error:', event.error);
+      onRecordingChange(false);
+    };
+
+    recognitionInstance.onend = () => {
+      onRecordingChange(false);
+    };
+
+    setRecognition(recognitionInstance);
   }, [onRecordingChange, onTranscript]);
 
   const handleToggleRecording = () => {
@@ -120,8 +124,8 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
       <button
         disabled
         className={`p-3 rounded-xl opacity-50 cursor-not-allowed ${
-          isDarkMode 
-            ? 'bg-optimail-navy-light/30 text-optimail-muted' 
+          isDarkMode
+            ? 'bg-optimail-navy-light/30 text-optimail-muted'
             : 'bg-gray-200 text-gray-400'
         }`}
         title="Voice input not supported"
@@ -141,12 +145,11 @@ const VoiceInput: React.FC<VoiceInputProps> = ({
           ? 'bg-optimail-navy-light/40 text-optimail-light hover:bg-optimail-navy-light/60'
           : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
       }`}
-      title={isRecording ? "Stop recording" : "Start voice input"}
+      title={isRecording ? 'Stop recording' : 'Start voice input'}
     >
       {isRecording ? (
         <>
           <Square size={20} />
-          {/* Pulse animation */}
           <motion.div
             className="absolute inset-0 rounded-xl border-2 border-red-400"
             animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.2, 0.5] }}

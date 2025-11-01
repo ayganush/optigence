@@ -49,14 +49,8 @@ export default function Layout({ children }: LayoutProps) {
       {/* Breathing ambient particles */}
       <motion.div
         className="fixed inset-0 pointer-events-none z-0"
-        animate={{
-          opacity: [0.2, 0.5, 0.2]
-        }}
-        transition={{
-          duration: 6,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
+        animate={{ opacity: [0.2, 0.5, 0.2] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
       >
         {[...Array(8)].map((_, i) => (
           <motion.div
@@ -120,6 +114,7 @@ export default function Layout({ children }: LayoutProps) {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
               className="h-full"
             >
@@ -137,5 +132,3 @@ export default function Layout({ children }: LayoutProps) {
     </motion.div>
   );
 }
-
-// Fixed Layout

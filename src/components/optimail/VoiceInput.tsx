@@ -8,7 +8,7 @@ interface VoiceInputProps {
   onResult: (transcript: string) => void;
   isListening: boolean;
   setIsListening: (listening: boolean) => void;
-}
+}  
 
 export default function VoiceInput({ onResult, isListening, setIsListening }: VoiceInputProps) {
   const startListening = useCallback(() => {
